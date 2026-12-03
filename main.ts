@@ -17,6 +17,7 @@ import {
   chmodSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   rmSync,
@@ -54,6 +55,11 @@ function listFiles(dir: string): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const path = join(dir, entry.name);
+    // The gate refuses symlinks under game/: refuse them here first, with
+    // a readable error, rather than copying one into the output.
+    if (lstatSync(path).isSymbolicLink()) {
+      fail(`symlink in ${labelOf(dir)}: ${path} — the gate takes plain files only`);
+    }
     if (entry.isDirectory()) found.push(...listFiles(path));
     else if (entry.isFile()) found.push(path);
     else fail(`unsupported entry in ${labelOf(dir)}: ${path} is neither a file nor a directory`);
